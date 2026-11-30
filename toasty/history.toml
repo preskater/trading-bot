@@ -1,0 +1,11 @@
+version = 1
+
+[[migrations]]
+id = 1589389382867263359
+name = "0000_migration.sql"
+snapshot_name = "0000_snapshot.toml"
+
+[[migrations]]
+id = 4424650009335550805
+name = "0001_trading_schema.sql"
+snapshot_name = "0001_snapshot.toml"
