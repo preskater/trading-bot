@@ -3619,13 +3619,11 @@ name = "trading-bot"
 version = "0.1.0"
 dependencies = [
  "argon2",
- "base64 0.23.1",
  "dotenvy",
  "kraken-async-rs",
  "rand 0.10.4",
  "rust_decimal",
  "serde",
- "serde_json",
  "toasty",
  "toasty-cli",
  "tokio",

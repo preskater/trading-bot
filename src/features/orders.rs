@@ -514,7 +514,6 @@ pub async fn sync_open(cx: &Cx) -> Result<usize> {
     for mut order in local_pending {
         match state(cx).kraken.open_order(order.user_ref).await {
             Ok(Some((tx_id, _))) => {
-                let tx_id = tx_id;
                 order
                     .update()
                     .tx_id(Some(tx_id))
