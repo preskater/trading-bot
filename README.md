@@ -41,8 +41,7 @@ All configuration comes from the environment or `.env`. Never commit `.env`.
 | `KRAKEN_VERIFICATION_TIER` | `intermediate` | Kraken rate-limit tier: `intermediate` or `pro`. |
 | `KRAKEN_TRADING_ENABLED` | `0` | `1` allows orders. `0` is read-only. |
 | `APP_PASSWORD_HASH` | — | Argon2id PHC hash of the login password. Preferred. |
-| `APP_PASSWORD` | — | Development fallback; hashed at startup. Use a hash in production. |
-| `APP_PASSWORD` minimum | 8 chars | Shorter values are rejected at startup. |
+| `APP_PASSWORD` | — | Development fallback; hashed at startup and must be at least 8 characters. Use a hash in production. |
 | `SESSION_LIFETIME_DAYS` | `7` | Login lifetime. |
 | `ALLOWED_PAIRS` | `XBTUSD,ETHUSD,SOLUSD` | Comma-separated Kraken alt names allowed for orders. |
 | `MAX_ORDER_NOTIONAL_USD` | `25` | Largest order notional, in quote currency. |
