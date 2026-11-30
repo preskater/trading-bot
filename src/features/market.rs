@@ -181,12 +181,16 @@ pub async fn instrument(cx: &Cx, pair: &str) -> Result<Option<Instrument>> {
 /// Ensures metadata exists, seeding a default watchlist the first time the app runs.
 pub async fn ensure_market_data(cx: &Cx) -> Result<()> {
     let mut db = db(cx);
-    let first = Instrument::all()
+    let newest = Instrument::all()
+        .order_by(Instrument::fields().updated_at().desc())
         .first()
         .exec(&mut db)
         .await
         .map_err(crate::db::error)?;
-    if first.is_none() {
+    let stale = newest
+        .as_ref()
+        .is_none_or(|instrument| instrument.updated_at < unix_now() - 24 * 60 * 60);
+    if stale {
         sync_instruments(cx).await?;
     }
 

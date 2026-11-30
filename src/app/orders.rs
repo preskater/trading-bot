@@ -61,19 +61,25 @@ pub async fn page(cx: &Cx) -> Result<impl View> {
             </div>
 
             if !state.config.trading_enabled {
-                <div class="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                <div
+                    class="mt-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+                >
                     "Read-only mode. New orders are refused until "
                     <code>"KRAKEN_TRADING_ENABLED=1"</code>
                     " is set."
                 </div>
             }
             if ok {
-                <div class="mt-4 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+                <div
+                    class="mt-4 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+                >
                     "Order submitted."
                 </div>
             }
             if validated {
-                <div class="mt-4 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+                <div
+                    class="mt-4 rounded-lg border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm text-emerald-900"
+                >
                     "Kraken accepted the order parameters in validation mode. Nothing was placed."
                 </div>
             }
@@ -90,32 +96,51 @@ pub async fn page(cx: &Cx) -> Result<impl View> {
                     )
                 )
                 card_content(
-                    <form method="post" action="/orders/place" class="grid gap-4 sm:grid-cols-2">
+                    <form
+                        method="post"
+                        action="/orders/place"
+                        class="grid gap-4 sm:grid-cols-2"
+                    >
                         <label class="flex flex-col gap-1 text-sm">
                             <span class="text-muted-foreground">"Pair"</span>
-                            <select name="pair" class="h-9 rounded-lg border border-border bg-background px-3">
+                            <select
+                                name="pair"
+                                class="h-9 rounded-lg border border-border bg-background px-3"
+                            >
                                 for instrument in pairs {
                                     let pair = instrument.pair.clone();
-                                    <option value=(pair.clone())>(pair) " — " (instrument.ws_name)</option>
+                                    <option value=(pair.clone())>
+                                        (pair)
+                                        " — "
+                                        (instrument.ws_name)
+                                    </option>
                                 }
                             </select>
                         </label>
                         <label class="flex flex-col gap-1 text-sm">
                             <span class="text-muted-foreground">"Side"</span>
-                            <select name="side" class="h-9 rounded-lg border border-border bg-background px-3">
+                            <select
+                                name="side"
+                                class="h-9 rounded-lg border border-border bg-background px-3"
+                            >
                                 <option value="buy">"Buy"</option>
                                 <option value="sell">"Sell"</option>
                             </select>
                         </label>
                         <label class="flex flex-col gap-1 text-sm">
                             <span class="text-muted-foreground">"Type"</span>
-                            <select name="order_type" class="h-9 rounded-lg border border-border bg-background px-3">
+                            <select
+                                name="order_type"
+                                class="h-9 rounded-lg border border-border bg-background px-3"
+                            >
                                 <option value="limit">"Limit"</option>
                                 <option value="market">"Market"</option>
                             </select>
                         </label>
                         <label class="flex flex-col gap-1 text-sm">
-                            <span class="text-muted-foreground">"Volume (base asset)"</span>
+                            <span class="text-muted-foreground">
+                                "Volume (base asset)"
+                            </span>
                             <input
                                 name="volume"
                                 inputmode="decimal"
@@ -124,13 +149,17 @@ pub async fn page(cx: &Cx) -> Result<impl View> {
                             >
                         </label>
                         <label class="flex flex-col gap-1 text-sm">
-                            <span class="text-muted-foreground">"Limit price (quote asset)"</span>
+                            <span class="text-muted-foreground">
+                                "Limit price (quote asset)"
+                            </span>
                             <input
                                 name="price"
                                 inputmode="decimal"
                                 class="h-9 rounded-lg border border-border bg-background px-3"
                             >
-                            <span class="text-xs text-muted-foreground">"Leave empty for market orders."</span>
+                            <span class="text-xs text-muted-foreground">
+                                "Leave empty for market orders."
+                            </span>
                         </label>
                         <div class="flex flex-wrap items-end gap-2">
                             button(attrs: attributes! { type="submit" }, "Place order")
@@ -172,7 +201,9 @@ pub async fn page(cx: &Cx) -> Result<impl View> {
                                 <tbody>
                                     for order in orders {
                                         <tr class="border-t border-border align-top">
-                                            <td class="py-2 pr-4 text-muted-foreground">(order.created_at)</td>
+                                            <td class="py-2 pr-4 text-muted-foreground">
+                                                (order.created_at)
+                                            </td>
                                             <td class="py-2 pr-4 font-medium">(order.pair)</td>
                                             <td class="py-2 pr-4">(order.side)</td>
                                             <td class="py-2 pr-4">(order.order_type)</td>
@@ -183,18 +214,29 @@ pub async fn page(cx: &Cx) -> Result<impl View> {
                                                     <span class="text-muted-foreground">"market"</span>
                                                 }
                                             </td>
-                                            <td class="py-2 pr-4 text-right tabular-nums">(fmt_decimal(&order.volume))</td>
-                                            <td class="py-2 pr-4 text-right tabular-nums">(fmt_decimal(&order.filled))</td>
+                                            <td class="py-2 pr-4 text-right tabular-nums">
+                                                (fmt_decimal(&order.volume))
+                                            </td>
+                                            <td class="py-2 pr-4 text-right tabular-nums">
+                                                (fmt_decimal(&order.filled))
+                                            </td>
                                             <td class="py-2 pr-4">
-                                                <span class=(status_class(&order.status))>(&order.status)</span>
+                                                <span class=(status_class(&order.status))>
+                                                    (&order.status)
+                                                </span>
                                                 if let Some(note) = &order.note {
                                                     <p class="mt-1 max-w-xs text-xs text-red-600">(note)</p>
                                                 }
                                             </td>
                                             <td class="py-2 text-right">
-                                                if order.status.as_str() == "open" || order.status.as_str() == "pending" {
+                                                if order.status.as_str() == "open"
+                                                    || order.status.as_str() == "pending" {
                                                     <form method="post" action="/orders/cancel">
-                                                        <input type="hidden" name="client_order_id" value=(order.client_order_id)>
+                                                        <input
+                                                            type="hidden"
+                                                            name="client_order_id"
+                                                            value=(order.client_order_id)
+                                                        >
                                                         button(
                                                             variant: ButtonVariant::Ghost,
                                                             size: ButtonSize::Sm,

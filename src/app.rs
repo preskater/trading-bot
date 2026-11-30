@@ -7,14 +7,14 @@ use std::{collections::HashMap, sync::Arc};
 
 use topcoat::{
     Result,
-    asset::{AssetBundle, RouterBuilderAssetExt},
+    asset::{AssetBundle, RouterBuilderAssetExt, asset},
     context::Cx,
     cookie::CookieLayer,
     font::{Font, fontsource::fontsource_font},
     icon::{icon, iconify::iconify_icon},
     router::{
         Body, Next, RouterBuilder, RouterBuilderDiscoverExt, Slot,
-        content::Form,
+        content::{Form, Json},
         error::{SeeOther, see_other},
         href, layer, layout, module_router, page,
         response::{IntoResponse, Response},
@@ -95,14 +95,37 @@ async fn root(cx: &Cx, slot: Slot<'_>) -> Result<impl View> {
             <body class="min-h-screen bg-background text-foreground">
                 if authenticated {
                     <header class="border-b border-border">
-                        <nav class="mx-auto flex max-w-5xl items-center gap-6 px-4 py-4">
-                            <a href=(href!(home)) class="text-sm font-semibold tracking-tight">
-                                icon(data: iconify_icon!("lucide:line-chart"), attrs: attributes! { class="inline-block" })
+                        <nav
+                            class="mx-auto flex max-w-5xl items-center gap-6 px-4 py-4"
+                        >
+                            <a
+                                href=(href!(home))
+                                class="text-sm font-semibold tracking-tight"
+                            >
+                                icon(
+                                    data: iconify_icon!("lucide:line-chart"),
+                                    attrs: attributes! { class="inline-block" }
+                                )
                                 " trading-bot"
                             </a>
-                            <a href=(href!(home)) class="text-sm text-muted-foreground hover:text-foreground">"Dashboard"</a>
-                            <a href=(href!(orders::page)) class="text-sm text-muted-foreground hover:text-foreground">"Orders"</a>
-                            <a href=(href!(portfolio::page)) class="text-sm text-muted-foreground hover:text-foreground">"Portfolio"</a>
+                            <a
+                                href=(href!(home))
+                                class="text-sm text-muted-foreground hover:text-foreground"
+                            >
+                                "Dashboard"
+                            </a>
+                            <a
+                                href=(href!(orders::page))
+                                class="text-sm text-muted-foreground hover:text-foreground"
+                            >
+                                "Orders"
+                            </a>
+                            <a
+                                href=(href!(portfolio::page))
+                                class="text-sm text-muted-foreground hover:text-foreground"
+                            >
+                                "Portfolio"
+                            </a>
                             <form method="post" action="/logout" class="ml-auto">
                                 button(
                                     variant: ButtonVariant::Ghost,
@@ -155,7 +178,9 @@ async fn home(cx: &Cx) -> Result<impl View> {
     Ok(view! {
         <main class="mx-auto max-w-5xl px-4 py-10">
             if !state.config.trading_enabled {
-                <div class="mb-6 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                <div
+                    class="mb-6 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+                >
                     "Read-only mode. Set "
                     <code>"KRAKEN_TRADING_ENABLED=1"</code>
                     " to place live orders."
@@ -171,8 +196,13 @@ async fn home(cx: &Cx) -> Result<impl View> {
                     card_content(
                         if let Some(portfolio) = portfolio {
                             <p class="text-3xl font-semibold tabular-nums">
-                                "$" (market::display_decimal(portfolio.total_usd))
-                                <span class="ml-1 text-sm font-normal text-muted-foreground">"USD"</span>
+                                "$"
+                                (market::display_decimal(portfolio.total_usd))
+                                <span
+                                    class="ml-1 text-sm font-normal text-muted-foreground"
+                                >
+                                    "USD"
+                                </span>
                             </p>
                         } else {
                             <p class="text-sm text-muted-foreground">
@@ -184,11 +214,16 @@ async fn home(cx: &Cx) -> Result<impl View> {
                 card(
                     card_header(
                         card_title("Order entry")
-                        card_description("Live Kraken spot orders, guarded by local limits.")
+                        card_description(
+                            "Live Kraken spot orders, guarded by local limits."
+                        )
                     )
                     card_content(
                         <a
-                            class=(button_variants(ButtonVariant::Primary, ButtonSize::Md))
+                            class=(button_variants(
+                                ButtonVariant::Primary,
+                                ButtonSize::Md,
+                            ))
                             href=(href!(orders::page))
                         >
                             "Open orders"
@@ -205,7 +240,9 @@ async fn home(cx: &Cx) -> Result<impl View> {
                 )
                 card_content(
                     if rows.is_empty() {
-                        <p class="text-sm text-muted-foreground">"Nothing on the watchlist."</p>
+                        <p class="text-sm text-muted-foreground">
+                            "Nothing on the watchlist."
+                        </p>
                     } else {
                         <div class="overflow-x-auto">
                             <table class="w-full text-sm">
@@ -222,26 +259,61 @@ async fn home(cx: &Cx) -> Result<impl View> {
                                 <tbody>
                                     for (instrument, quote) in rows {
                                         let pair = instrument.pair.clone();
-                                        <tr class="border-t border-border">
+                                        <tr
+                                            class="border-t border-border"
+                                            data-pair=(pair.clone())
+                                        >
                                             <td class="py-2 pr-4">
                                                 <span class="font-medium">(&pair)</span>
-                                                <span class="ml-2 text-muted-foreground">(instrument.ws_name)</span>
+                                                <span class="ml-2 text-muted-foreground">
+                                                    (instrument.ws_name)
+                                                </span>
                                             </td>
                                             if let Some(quote) = quote {
-                                                <td class="py-2 pr-4 text-right tabular-nums">(market::display_decimal(quote.bid))</td>
-                                                <td class="py-2 pr-4 text-right tabular-nums">(market::display_decimal(quote.ask))</td>
-                                                <td class="py-2 pr-4 text-right tabular-nums">(market::display_decimal(quote.last))</td>
-                                                <td class="py-2 pr-4 text-right tabular-nums">
+                                                <td
+                                                    class="py-2 pr-4 text-right tabular-nums"
+                                                    data-field="bid"
+                                                >
+                                                    (market::display_decimal(quote.bid))
+                                                </td>
+                                                <td
+                                                    class="py-2 pr-4 text-right tabular-nums"
+                                                    data-field="ask"
+                                                >
+                                                    (market::display_decimal(quote.ask))
+                                                </td>
+                                                <td
+                                                    class="py-2 pr-4 text-right tabular-nums"
+                                                    data-field="last"
+                                                >
+                                                    (market::display_decimal(quote.last))
+                                                </td>
+                                                <td
+                                                    class="py-2 pr-4 text-right tabular-nums"
+                                                    data-field="change"
+                                                >
                                                     if let Some(change) = quote.change_percent() {
                                                         if change >= rust_decimal::Decimal::ZERO {
-                                                            <span class="text-emerald-600">"+" (market::display_decimal(change.round_dp(2))) "%"</span>
+                                                            <span class="text-emerald-600">
+                                                                "+"
+                                                                (market::display_decimal(change.round_dp(2)))
+                                                                "%"
+                                                            </span>
                                                         } else {
-                                                            <span class="text-red-600">(market::display_decimal(change.round_dp(2))) "%"</span>
+                                                            <span class="text-red-600">
+                                                                (market::display_decimal(change.round_dp(2)))
+                                                                "%"
+                                                            </span>
                                                         }
                                                     }
                                                 </td>
                                             } else {
-                                                <td class="py-2 pr-4 text-right text-muted-foreground" colspan="4">"No quote"</td>
+                                                <td
+                                                    class="py-2 pr-4 text-right text-muted-foreground"
+                                                    colspan="4"
+                                                >
+                                                    "No quote"
+                                                </td>
                                             }
                                             <td class="py-2 text-right">
                                                 <form method="post" action="/watchlist/remove">
@@ -267,16 +339,29 @@ async fn home(cx: &Cx) -> Result<impl View> {
                 attrs: attributes! { class="mt-6" },
                 card_header(
                     card_title("Add a pair")
-                    card_description("All Kraken spot pairs are available; orders are limited to the allowlist.")
+                    card_description(
+                        "All Kraken spot pairs are available; orders are limited to the allowlist."
+                    )
                 )
                 card_content(
-                    <form method="post" action="/watchlist/add" class="flex flex-wrap items-end gap-3">
+                    <form
+                        method="post"
+                        action="/watchlist/add"
+                        class="flex flex-wrap items-end gap-3"
+                    >
                         <label class="flex flex-col gap-1 text-sm">
                             <span class="text-muted-foreground">"Pair"</span>
-                            <select name="pair" class="h-9 rounded-lg border border-border bg-background px-3">
+                            <select
+                                name="pair"
+                                class="h-9 rounded-lg border border-border bg-background px-3"
+                            >
                                 for instrument in all_instruments {
                                     let pair = instrument.pair.clone();
-                                    <option value=(pair.clone())>(pair) " — " (instrument.ws_name)</option>
+                                    <option value=(pair.clone())>
+                                        (pair)
+                                        " — "
+                                        (instrument.ws_name)
+                                    </option>
                                 }
                             </select>
                         </label>
@@ -284,8 +369,53 @@ async fn home(cx: &Cx) -> Result<impl View> {
                     </form>
                 )
             )
+            <script type="module" src=(asset!("./app/quotes.js"))></script>
         </main>
     })
+}
+
+/// A quote row serialized for the dashboard's polling script.
+#[derive(serde::Serialize)]
+struct QuoteJson {
+    pair: String,
+    bid: String,
+    ask: String,
+    last: String,
+    change: String,
+}
+
+/// Returns the watchlist quotes as JSON for in-page refresh.
+#[route(GET "/api/quotes")]
+async fn quotes_json(cx: &Cx) -> Result<Json<Vec<QuoteJson>>> {
+    auth::require_auth(cx).await?;
+    let watchlist = market::watchlist(cx).await?;
+    let pairs: Vec<String> = watchlist.iter().map(|entry| entry.pair.clone()).collect();
+    let quotes = market::quotes(cx, &pairs).await?;
+
+    Ok(Json(
+        quotes
+            .into_iter()
+            .map(|quote| {
+                let change = quote
+                    .change_percent()
+                    .map(|change| {
+                        if change >= rust_decimal::Decimal::ZERO {
+                            format!("+{}%", market::display_decimal(change.round_dp(2)))
+                        } else {
+                            format!("{}%", market::display_decimal(change.round_dp(2)))
+                        }
+                    })
+                    .unwrap_or_default();
+                QuoteJson {
+                    pair: quote.pair,
+                    bid: market::display_decimal(quote.bid),
+                    ask: market::display_decimal(quote.ask),
+                    last: market::display_decimal(quote.last),
+                    change,
+                }
+            })
+            .collect(),
+    ))
 }
 
 /// The pair submitted to the watchlist routes.
@@ -297,6 +427,9 @@ struct WatchForm {
 #[route(POST "/watchlist/add")]
 async fn add_watch(cx: &Cx, Form(form): Form<WatchForm>) -> Result<SeeOther> {
     auth::require_auth(cx).await?;
+    market::instrument(cx, &form.pair)
+        .await?
+        .ok_or_else(|| topcoat::router::error::bad_request("unknown pair"))?;
     market::add_to_watchlist(cx, &form.pair).await?;
     Ok(see_other("/"))
 }

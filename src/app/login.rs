@@ -29,10 +29,14 @@ pub async fn page(cx: &Cx) -> Result<impl View> {
     let authenticated = auth::is_authenticated(cx).await?;
 
     Ok(view! {
-        <main class="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
+        <main
+            class="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10"
+        >
             <div class="mb-6">
                 <h1 class="text-2xl font-semibold tracking-tight">"trading-bot"</h1>
-                <p class="text-sm text-muted-foreground">"Sign in to manage Kraken spot orders."</p>
+                <p class="text-sm text-muted-foreground">
+                    "Sign in to manage Kraken spot orders."
+                </p>
             </div>
 
             card(
@@ -49,7 +53,9 @@ pub async fn page(cx: &Cx) -> Result<impl View> {
                     } else {
                         <form method="post" action="/login" class="flex flex-col gap-3">
                             if failed {
-                                <p class="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+                                <p
+                                    class="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700"
+                                >
                                     "Wrong password, or too many attempts. Try again later."
                                 </p>
                             }

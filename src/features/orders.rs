@@ -154,6 +154,13 @@ pub async fn validate(cx: &Cx, form: &OrderForm) -> Result<ValidatedOrder> {
         .await?
         .ok_or_else(|| bad_request(format!("unknown pair {}", form.pair)))?;
 
+    let quote_asset = instrument.quote.trim_start_matches('Z');
+    if !matches!(quote_asset, "USD" | "USDT" | "USDC" | "DAI") {
+        return Err(
+            bad_request("only USD-quoted pairs are supported by the notional limit").into(),
+        );
+    }
+
     let volume = parse_decimal(&form.volume, "volume")?;
     if volume <= Decimal::ZERO {
         return Err(bad_request("volume must be positive").into());
@@ -292,7 +299,11 @@ pub async fn place(cx: &Cx, form: &OrderForm) -> Result<Order> {
         reduce_only: None,
         stp_type: None,
         order_flags: None,
-        time_in_force: Some(TimeInForce::GTC),
+        time_in_force: if order.order_type == OrderType::Market {
+            None
+        } else {
+            Some(TimeInForce::GTC)
+        },
         start_time: None,
         expire_time: None,
         close_order_type: None,
@@ -393,7 +404,11 @@ pub async fn remote_validate(cx: &Cx, form: &OrderForm) -> Result<()> {
         reduce_only: None,
         stp_type: None,
         order_flags: None,
-        time_in_force: Some(TimeInForce::GTC),
+        time_in_force: if order.order_type == OrderType::Market {
+            None
+        } else {
+            Some(TimeInForce::GTC)
+        },
         start_time: None,
         expire_time: None,
         close_order_type: None,
@@ -489,7 +504,42 @@ pub async fn sync_open(cx: &Cx) -> Result<usize> {
         .exec(&mut db)
         .await
         .map_err(crate::db::error)?;
+    let local_pending = Order::filter_by_status("pending".to_owned())
+        .exec(&mut db)
+        .await
+        .map_err(crate::db::error)?;
     let mut updated = 0;
+
+    // A pending order may have reached Kraken even if we lost the response.
+    for mut order in local_pending {
+        match state(cx).kraken.open_order(order.user_ref).await {
+            Ok(Some((tx_id, _))) => {
+                let tx_id = tx_id;
+                order
+                    .update()
+                    .tx_id(Some(tx_id))
+                    .status("open")
+                    .updated_at(unix_now())
+                    .exec(&mut db)
+                    .await
+                    .map_err(crate::db::error)?;
+                updated += 1;
+            }
+            Ok(None) if order.created_at < unix_now() - 300 => {
+                order
+                    .update()
+                    .status("unknown")
+                    .note(Some("No response and not found on Kraken".to_owned()))
+                    .updated_at(unix_now())
+                    .exec(&mut db)
+                    .await
+                    .map_err(crate::db::error)?;
+                updated += 1;
+            }
+            Ok(None) => {}
+            Err(_) => {}
+        }
+    }
 
     for mut order in local_open {
         let Some(tx_id) = order.tx_id.as_deref() else {

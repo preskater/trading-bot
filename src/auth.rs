@@ -58,6 +58,13 @@ pub async fn require_page_auth(cx: &Cx) -> Result<()> {
 
 /// Starts a new session after a successful password check.
 pub async fn start_session(cx: &Cx) -> Result<()> {
+    // This is a single-user app; a new login revokes every earlier session.
+    SessionRecord::all()
+        .delete()
+        .exec(&mut db(cx))
+        .await
+        .map_err(crate::db::error)?;
+
     let new_session = session::start(cx).await?;
     let expires_at = unix_secs(new_session.expires_at);
     toasty::create!(SessionRecord {

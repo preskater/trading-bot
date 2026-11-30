@@ -43,7 +43,9 @@ pub async fn page(cx: &Cx) -> Result<impl View> {
             </p>
 
             if !has_credentials {
-                <div class="mt-6 rounded-lg border border-border bg-muted px-4 py-3 text-sm">
+                <div
+                    class="mt-6 rounded-lg border border-border bg-muted px-4 py-3 text-sm"
+                >
                     "Set "
                     <code>"KRAKEN_API_KEY"</code>
                     " and "
@@ -65,7 +67,9 @@ pub async fn page(cx: &Cx) -> Result<impl View> {
                     )
                     card_content(
                         if balances.holdings.is_empty() {
-                            <p class="text-sm text-muted-foreground">"No non-zero balances."</p>
+                            <p class="text-sm text-muted-foreground">
+                                "No non-zero balances."
+                            </p>
                         } else {
                             <div class="overflow-x-auto">
                                 <table class="w-full text-sm">
@@ -74,7 +78,9 @@ pub async fn page(cx: &Cx) -> Result<impl View> {
                                             <th class="py-2 pr-4 font-medium">"Asset"</th>
                                             <th class="py-2 pr-4 text-right font-medium">"Amount"</th>
                                             <th class="py-2 pr-4 text-right font-medium">"Price"</th>
-                                            <th class="py-2 pr-4 text-right font-medium">"Value (USD)"</th>
+                                            <th class="py-2 pr-4 text-right font-medium">
+                                                "Value (USD)"
+                                            </th>
                                             <th class="py-2 font-medium">"Pair"</th>
                                         </tr>
                                     </thead>
@@ -82,7 +88,9 @@ pub async fn page(cx: &Cx) -> Result<impl View> {
                                         for holding in balances.holdings {
                                             <tr class="border-t border-border">
                                                 <td class="py-2 pr-4 font-medium">(holding.asset)</td>
-                                                <td class="py-2 pr-4 text-right tabular-nums">(display_decimal(holding.amount))</td>
+                                                <td class="py-2 pr-4 text-right tabular-nums">
+                                                    (display_decimal(holding.amount))
+                                                </td>
                                                 <td class="py-2 pr-4 text-right tabular-nums">
                                                     if let Some(price) = holding.last_price {
                                                         (display_decimal(price))
@@ -119,16 +127,24 @@ pub async fn page(cx: &Cx) -> Result<impl View> {
                     )
                     card_content(
                         if pnl.is_empty() {
-                            <p class="text-sm text-muted-foreground">"No recent trades."</p>
+                            <p class="text-sm text-muted-foreground">
+                                "No recent trades."
+                            </p>
                         } else {
                             <div class="overflow-x-auto">
                                 <table class="w-full text-sm">
                                     <thead class="text-left text-muted-foreground">
                                         <tr>
                                             <th class="py-2 pr-4 font-medium">"Pair"</th>
-                                            <th class="py-2 pr-4 text-right font-medium">"Quantity"</th>
-                                            <th class="py-2 pr-4 text-right font-medium">"Average cost"</th>
-                                            <th class="py-2 pr-4 text-right font-medium">"Realized"</th>
+                                            <th class="py-2 pr-4 text-right font-medium">
+                                                "Quantity"
+                                            </th>
+                                            <th class="py-2 pr-4 text-right font-medium">
+                                                "Average cost"
+                                            </th>
+                                            <th class="py-2 pr-4 text-right font-medium">
+                                                "Realized"
+                                            </th>
                                             <th class="py-2 text-right font-medium">"Unrealized"</th>
                                         </tr>
                                     </thead>
@@ -136,9 +152,15 @@ pub async fn page(cx: &Cx) -> Result<impl View> {
                                         for row in pnl {
                                             <tr class="border-t border-border">
                                                 <td class="py-2 pr-4 font-medium">(row.pair)</td>
-                                                <td class="py-2 pr-4 text-right tabular-nums">(display_decimal(row.quantity))</td>
-                                                <td class="py-2 pr-4 text-right tabular-nums">(display_decimal(row.average_cost))</td>
-                                                <td class="py-2 pr-4 text-right tabular-nums">(display_decimal(row.realized))</td>
+                                                <td class="py-2 pr-4 text-right tabular-nums">
+                                                    (display_decimal(row.quantity))
+                                                </td>
+                                                <td class="py-2 pr-4 text-right tabular-nums">
+                                                    (display_decimal(row.average_cost))
+                                                </td>
+                                                <td class="py-2 pr-4 text-right tabular-nums">
+                                                    (display_decimal(row.realized))
+                                                </td>
                                                 <td class="py-2 text-right tabular-nums">
                                                     if let Some(value) = row.unrealized {
                                                         (display_decimal(value))

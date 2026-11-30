@@ -114,3 +114,38 @@ impl Config {
         self.allowed_pairs.iter().any(|allowed| allowed == pair)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn config(password_hash: String) -> Config {
+        Config {
+            password_hash,
+            session_lifetime: Duration::from_secs(60),
+            trading_enabled: false,
+            allowed_pairs: vec!["XBTUSD".to_owned()],
+            max_order_notional_usd: Decimal::new(25, 0),
+            max_open_orders: 1,
+            has_kraken_keys: false,
+        }
+    }
+
+    #[test]
+    fn verifies_password_hash() {
+        let hash = Argon2::default()
+            .hash_password(b"correct horse battery staple")
+            .unwrap()
+            .to_string();
+        let config = config(hash);
+        assert!(config.verify_password("correct horse battery staple"));
+        assert!(!config.verify_password("wrong"));
+    }
+
+    #[test]
+    fn checks_pair_allowlist() {
+        let config = config(String::new());
+        assert!(config.pair_allowed("XBTUSD"));
+        assert!(!config.pair_allowed("ETHUSD"));
+    }
+}
