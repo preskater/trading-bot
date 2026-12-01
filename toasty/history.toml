@@ -9,3 +9,8 @@ snapshot_name = "0000_snapshot.toml"
 id = 4424650009335550805
 name = "0001_trading_schema.sql"
 snapshot_name = "0001_snapshot.toml"
+
+[[migrations]]
+id = 394064547274535837
+name = "0002_remove_sessions.sql"
+snapshot_name = "0002_snapshot.toml"

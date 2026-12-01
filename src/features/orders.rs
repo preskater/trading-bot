@@ -10,7 +10,6 @@ use rust_decimal::Decimal;
 use topcoat::{Result, context::Cx, router::error::bad_request};
 
 use crate::{
-    auth,
     db::db,
     features::market::{Instrument, instrument, instruments},
     state::state,
@@ -239,7 +238,6 @@ pub async fn validate(cx: &Cx, form: &OrderForm) -> Result<ValidatedOrder> {
 
 /// Places a validated order on Kraken and records the local mirror.
 pub async fn place(cx: &Cx, form: &OrderForm) -> Result<Order> {
-    auth::require_auth(cx).await?;
     let order = validate(cx, form).await?;
     let state = state(cx);
 
@@ -386,7 +384,6 @@ pub async fn place(cx: &Cx, form: &OrderForm) -> Result<Order> {
 /// Sends an order to Kraken with `validate=true`, which checks permissions and
 /// parameters without placing anything.
 pub async fn remote_validate(cx: &Cx, form: &OrderForm) -> Result<()> {
-    auth::require_auth(cx).await?;
     let order = validate(cx, form).await?;
     let request = AddOrderRequest {
         user_ref: Some(new_user_ref()),
@@ -462,7 +459,6 @@ pub async fn remote_validate(cx: &Cx, form: &OrderForm) -> Result<()> {
 
 /// Cancels an open order.
 pub async fn cancel(cx: &Cx, client_order_id: &str) -> Result<()> {
-    auth::require_auth(cx).await?;
     let Some(local) = get(cx, client_order_id).await? else {
         return Err(bad_request("unknown order").into());
     };

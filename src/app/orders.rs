@@ -13,7 +13,6 @@ use topcoat::{
 };
 
 use crate::{
-    auth,
     components::{
         button::{ButtonSize, ButtonVariant, button},
         card::{card, card_content, card_description, card_header, card_title},
@@ -28,7 +27,6 @@ use crate::{
 /// The orders page.
 #[page]
 pub async fn page(cx: &Cx) -> Result<impl View> {
-    auth::require_page_auth(cx).await?;
     market::ensure_market_data(cx).await?;
 
     let pairs = orders::tradable(cx).await?;
@@ -288,7 +286,6 @@ async fn cancel(cx: &Cx, Form(form): Form<CancelForm>) -> Result<SeeOther> {
 
 #[route(POST "./sync")]
 async fn sync(cx: &Cx) -> Result<SeeOther> {
-    auth::require_auth(cx).await?;
     orders::sync_open(cx).await?;
     Ok(see_other("/orders"))
 }

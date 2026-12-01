@@ -98,7 +98,7 @@ const BASE: StaticClass = class!(
 ///
 /// ```ignore
 /// view! {
-///     <a href="/login" class=(button_variants(ButtonVariant::Outline, ButtonSize::Md))>
+///     <a href="/orders" class=(button_variants(ButtonVariant::Outline, ButtonSize::Md))>
 ///         "Sign in"
 ///     </a>
 /// }

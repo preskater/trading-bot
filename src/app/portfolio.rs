@@ -8,7 +8,6 @@ use topcoat::{
 };
 
 use crate::{
-    auth,
     components::card::{card, card_content, card_description, card_header, card_title},
     features::{
         market::{self, display_decimal},
@@ -20,7 +19,6 @@ use crate::{
 /// The portfolio page.
 #[page]
 pub async fn page(cx: &Cx) -> Result<impl View> {
-    auth::require_page_auth(cx).await?;
     market::ensure_market_data(cx).await?;
 
     let has_credentials = state(cx).kraken.has_credentials();

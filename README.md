@@ -2,13 +2,12 @@
 
 A live Kraken spot trading dashboard built with [Topcoat](https://github.com/tokio-rs/topcoat), Toasty, and SQLite.
 
-It provides a single-user password gate, a watchlist with live Kraken quotes, live order entry with local guardrails, order history and cancellation, balances, and average-cost PnL.
+It provides a watchlist with live Kraken quotes, live order entry with local guardrails, order history and cancellation, balances, and average-cost PnL.
 
-> **This application can place real orders with real money.** Read [Safety](#safety) before enabling trading.
+> **This application places real orders with real money and has no login.** Anyone who can reach the port can trade. Read [Safety](#safety) before enabling trading.
 
 ## Features
 
-- Password login with database-backed Topcoat sessions and login throttling.
 - Kraken Spot REST integration through `kraken-async-rs` (rate-limited, HMAC-signed).
 - Watchlist of Kraken pairs with bid, ask, last price, and 24-hour change.
 - Limit and market orders, with dry-run validation through Kraken's `validate=true`.
@@ -40,19 +39,9 @@ All configuration comes from the environment or `.env`. Never commit `.env`.
 | `KRAKEN_API_SECRET` | — | Kraken Spot API private key. |
 | `KRAKEN_VERIFICATION_TIER` | `intermediate` | Kraken rate-limit tier: `intermediate` or `pro`. |
 | `KRAKEN_TRADING_ENABLED` | `0` | `1` allows orders. `0` is read-only. |
-| `APP_PASSWORD_HASH` | — | Argon2id PHC hash of the login password. Preferred. |
-| `APP_PASSWORD` | — | Development fallback; hashed at startup and must be at least 8 characters. Use a hash in production. |
-| `SESSION_LIFETIME_DAYS` | `7` | Login lifetime. |
 | `ALLOWED_PAIRS` | `XBTUSD,ETHUSD,SOLUSD` | Comma-separated Kraken alt names allowed for orders. |
 | `MAX_ORDER_NOTIONAL_USD` | `25` | Largest order notional, in quote currency. |
 | `MAX_OPEN_ORDERS` | `5` | Largest number of open or pending local orders. |
-
-Generate a password hash with the app itself:
-
-```sh
-cargo run -q -- hash-password
-# prints APP_PASSWORD_HASH=$argon2id$...
-```
 
 ## Kraken API keys
 
@@ -68,10 +57,11 @@ Do **not** enable **Withdraw Funds**. Use IP allowlisting, and consider separate
 
 ## Safety
 
-The defaults are deliberately conservative:
+> **There is no authentication.** Every page, the quotes API, and every order endpoint are open to anyone who can reach the server. Bind to `127.0.0.1`, use a firewall, or put an authenticating reverse proxy in front of the app before exposing it outside your machine.
+
+The remaining guardrails are:
 
 - `KRAKEN_TRADING_ENABLED=0` keeps the app read-only until explicitly enabled.
-- The password gate is required before any page or order endpoint runs.
 - Every order is revalidated on the server against the local allowlist, notional cap, open-order cap, Kraken precision, order minimum, and cost minimum.
 - The **Validate only** button sends `validate=true` to Kraken and places nothing.
 - Every placement, cancellation, validation, and rejection is written to `audit_logs`.
@@ -79,8 +69,7 @@ The defaults are deliberately conservative:
 
 Limitations to know about:
 
-- Single password, no two-factor authentication. Add TOTP before trading meaningful capital.
-- Serve over HTTPS. The session cookie is `Secure`, so plain HTTP only works on localhost.
+- No authentication or two-factor authentication. Add network-level protection or restore a login before exposing the app.
 - SQLite and in-memory quote caching assume a single application instance.
 - PnL uses the most recent 50 Kraken trades, not the full history.
 - Quotes poll every five seconds while the dashboard is open; there is no WebSocket feed yet.
@@ -89,11 +78,9 @@ Limitations to know about:
 
 | Path | Contents |
 | --- | --- |
-| `src/app.rs` | Router, login layer, dashboard, and root layout. |
-| `src/app/login.rs` | Password login and logout. |
+| `src/app.rs` | Router, dashboard, and root layout. |
 | `src/app/orders.rs` | Order form, order history, cancel, and sync. |
 | `src/app/portfolio.rs` | Balances and PnL pages. |
-| `src/auth.rs` | Session records, auth guards, and login throttling. |
 | `src/config.rs` | Environment configuration. |
 | `src/features/kraken.rs` | Typed Kraken REST wrapper. |
 | `src/features/market.rs` | Instruments, watchlist, and quote cache. |
@@ -111,7 +98,7 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-The tests cover password verification inputs, login throttling, decimal precision, Kraken client-order-id limits, asset-name normalization, and quote percentage changes. They do not place live orders.
+The tests cover decimal precision, Kraken client-order-id limits, asset-name normalization, pair allowlisting, and quote percentage changes. They do not place live orders.
 
 ## Learn more
 

@@ -1,5 +1,3 @@
-pub mod login;
-pub mod logout;
 pub mod orders;
 pub mod portfolio;
 
@@ -9,25 +7,20 @@ use topcoat::{
     Result,
     asset::{AssetBundle, RouterBuilderAssetExt, asset},
     context::Cx,
-    cookie::CookieLayer,
     font::{Font, fontsource::fontsource_font},
     icon::{icon, iconify::iconify_icon},
     router::{
-        Body, Next, RouterBuilder, RouterBuilderDiscoverExt, Slot,
+        RouterBuilder, RouterBuilderDiscoverExt, Slot,
         content::{Form, Json},
         error::{SeeOther, see_other},
-        href, layer, layout, module_router, page,
-        response::{IntoResponse, Response},
-        route,
+        href, layout, module_router, page, route,
     },
     runtime::RuntimeLayer,
-    session::SessionLifetime,
     tailwind,
     view::{View, attributes, view},
 };
 
 use crate::{
-    auth,
     components::{
         button::{ButtonSize, ButtonVariant, button, button_variants},
         card::{card, card_content, card_description, card_header, card_title},
@@ -44,42 +37,20 @@ const GEIST: Font = fontsource_font!(GEIST, weight: [400, 700], style: Normal);
 
 /// Builds the application's router.
 pub fn router(state: Arc<AppState>) -> RouterBuilder {
-    let lifetime = state.config.session_lifetime;
-
     // The pages and layouts of this module and its submodules, with paths derived
     // from the module tree.
     module_router!()
         // The runtime's procedures and shards, which have no place in the module tree.
         .discover()
         .assets(AssetBundle::load().unwrap())
-        .with(SessionLifetime(lifetime))
         .with(state)
-        // Read cookies before the login layer runs, then let the browser runtime
-        // rerun pages. Register it after other layers.
-        .layer(CookieLayer::new())
+        // Let the browser runtime rerun pages. Register it after other layers.
         .layer(RuntimeLayer::new())
-}
-
-/// Redirects unauthenticated requests to the login page.
-#[layer]
-async fn require_login(cx: &Cx, body: Body, next: Next<'_>) -> Result<Response> {
-    let path = topcoat::router::request::uri(cx).path();
-    if path == "/login" || path == "/health" {
-        return next.run(cx, body).await;
-    }
-
-    if !auth::is_authenticated(cx).await? {
-        return see_other(href!(login::page).resolve(cx)).into_response(cx);
-    }
-
-    next.run(cx, body).await
 }
 
 /// The application shell: document, navigation, and the page slot.
 #[layout]
 async fn root(cx: &Cx, slot: Slot<'_>) -> Result<impl View> {
-    let authenticated = auth::is_authenticated(cx).await?;
-
     Ok(view! {
         <!DOCTYPE html>
         <html lang="en">
@@ -93,50 +64,38 @@ async fn root(cx: &Cx, slot: Slot<'_>) -> Result<impl View> {
                 topcoat::dev::script()
             </head>
             <body class="min-h-screen bg-background text-foreground">
-                if authenticated {
-                    <header class="border-b border-border">
-                        <nav
-                            class="mx-auto flex max-w-5xl items-center gap-6 px-4 py-4"
+                <header class="border-b border-border">
+                    <nav class="mx-auto flex max-w-5xl items-center gap-6 px-4 py-4">
+                        <a
+                            href=(href!(home))
+                            class="text-sm font-semibold tracking-tight"
                         >
-                            <a
-                                href=(href!(home))
-                                class="text-sm font-semibold tracking-tight"
-                            >
-                                icon(
-                                    data: iconify_icon!("lucide:line-chart"),
-                                    attrs: attributes! { class="inline-block" }
-                                )
-                                " trading-bot"
-                            </a>
-                            <a
-                                href=(href!(home))
-                                class="text-sm text-muted-foreground hover:text-foreground"
-                            >
-                                "Dashboard"
-                            </a>
-                            <a
-                                href=(href!(orders::page))
-                                class="text-sm text-muted-foreground hover:text-foreground"
-                            >
-                                "Orders"
-                            </a>
-                            <a
-                                href=(href!(portfolio::page))
-                                class="text-sm text-muted-foreground hover:text-foreground"
-                            >
-                                "Portfolio"
-                            </a>
-                            <form method="post" action="/logout" class="ml-auto">
-                                button(
-                                    variant: ButtonVariant::Ghost,
-                                    size: ButtonSize::Sm,
-                                    attrs: attributes! { type="submit" },
-                                    "Sign out"
-                                )
-                            </form>
-                        </nav>
-                    </header>
-                }
+                            icon(
+                                data: iconify_icon!("lucide:line-chart"),
+                                attrs: attributes! { class="inline-block" }
+                            )
+                            " trading-bot"
+                        </a>
+                        <a
+                            href=(href!(home))
+                            class="text-sm text-muted-foreground hover:text-foreground"
+                        >
+                            "Dashboard"
+                        </a>
+                        <a
+                            href=(href!(orders::page))
+                            class="text-sm text-muted-foreground hover:text-foreground"
+                        >
+                            "Orders"
+                        </a>
+                        <a
+                            href=(href!(portfolio::page))
+                            class="text-sm text-muted-foreground hover:text-foreground"
+                        >
+                            "Portfolio"
+                        </a>
+                    </nav>
+                </header>
                 (slot)
             </body>
         </html>
@@ -146,7 +105,6 @@ async fn root(cx: &Cx, slot: Slot<'_>) -> Result<impl View> {
 /// The dashboard: portfolio value, watchlist quotes, and watchlist management.
 #[page]
 async fn home(cx: &Cx) -> Result<impl View> {
-    auth::require_page_auth(cx).await?;
     market::ensure_market_data(cx).await?;
 
     let watchlist = market::watchlist(cx).await?;
@@ -387,7 +345,6 @@ struct QuoteJson {
 /// Returns the watchlist quotes as JSON for in-page refresh.
 #[route(GET "/api/quotes")]
 async fn quotes_json(cx: &Cx) -> Result<Json<Vec<QuoteJson>>> {
-    auth::require_auth(cx).await?;
     let watchlist = market::watchlist(cx).await?;
     let pairs: Vec<String> = watchlist.iter().map(|entry| entry.pair.clone()).collect();
     let quotes = market::quotes(cx, &pairs).await?;
@@ -426,7 +383,6 @@ struct WatchForm {
 
 #[route(POST "/watchlist/add")]
 async fn add_watch(cx: &Cx, Form(form): Form<WatchForm>) -> Result<SeeOther> {
-    auth::require_auth(cx).await?;
     market::instrument(cx, &form.pair)
         .await?
         .ok_or_else(|| topcoat::router::error::bad_request("unknown pair"))?;
@@ -436,7 +392,6 @@ async fn add_watch(cx: &Cx, Form(form): Form<WatchForm>) -> Result<SeeOther> {
 
 #[route(POST "/watchlist/remove")]
 async fn remove_watch(cx: &Cx, Form(form): Form<WatchForm>) -> Result<SeeOther> {
-    auth::require_auth(cx).await?;
     market::remove_from_watchlist(cx, &form.pair).await?;
     Ok(see_other("/"))
 }
